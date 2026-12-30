@@ -666,7 +666,31 @@ nav button {
       if (e.target.id === 'cari') { q = e.target.value; list(); }
       if (e.target.id === 'bln') { bln = e.target.value || bln; render(); }
     });
+let touchX = 0, touchY = 0;
+document.addEventListener('touchstart', e => {
+  if (e.target.closest('.wrap, table, textarea, input, select, nav')) return;
+  const t = e.changedTouches[0];
+  touchX = t.clientX;
+  touchY = t.clientY;
+}, { passive: true });
 
+document.addEventListener('touchend', e => {
+  if (e.target.closest('.wrap, table, textarea, input, select, nav')) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchX;
+  const dy = t.clientY - touchY;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  const navItems = ['ringkas', ...Object.keys(M), 'laporan', 'cadangan'];
+  const i = navItems.indexOf(tab);
+  if (i < 0) return;
+  const next = dx < 0 ? i + 1 : i - 1;
+  if (next >= 0 && next < navItems.length) {
+    tab = navItems[next];
+    edit = -1;
+    q = '';
+    render();
+  }
+}, { passive: true });
     render();
     if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js');
