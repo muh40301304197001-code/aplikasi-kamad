@@ -27,39 +27,68 @@
     min-height: 100vh;
   }
 
-  /* Top-bar header */
-  header {
-    background: linear-gradient(90deg, var(--brand-dark), var(--brand));
-    color: #ffffff;
-    padding: 12px 24px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    box-shadow: 0 2px 8px rgba(15, 41, 38, 0.12);
-  }
-
-  header > div {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  header img {
-    width: 38px;
-    height: 38px;
-    border-radius: 9px;
-    object-fit: cover;
-    background: #ffffff;
-    padding: 2px;
-  }
-
-  #tgl {
-    color: #d1fae5;
-    font-size: 0.85rem;
-  }
-
+/* Top-bar header */
+header {
+  background-color: var(--brand-dark);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #0b4f4a 0%, #0f766e 100%);
+  color: #ffffff;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  border-bottom: 3px solid var(--accent);
+  box-shadow: 0 4px 12px rgba(15, 41, 38, 0.16);
+}
+header .hdr-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+header img {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  padding: 3px;
+}
+header .hdr-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+}
+header strong {
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+header .hdr-sub {
+  font-size: 0.9rem;
+  color: #e6f4f1;
+  font-weight: 500;
+}
+#tgl {
+  color: #a7f3d0;
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+@media (max-width: 560px) {
+  header .hdr-inner { flex-direction: column; gap: 8px; }
+  header .hdr-text { align-items: center; text-align: center; }
+}
   /* Navigasi rel geser ke samping */
 nav {
   background: var(--card);
@@ -264,12 +293,15 @@ nav button {
 </head>
 <body>
   <header>
+  <div class="hdr-inner">
     <img id="logo" alt="Logo Madrasah" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
-    <div>
+    <div class="hdr-text">
       <strong>Aplikasi Kamad</strong>
+      <div class="hdr-sub">Madrasah Aliyah Ma'arif Silanggaya</div>
       <div id="tgl"></div>
     </div>
-  </header>
+  </div>
+</header>
   <nav id="nav"></nav>
   <main id="main"></main>
 
