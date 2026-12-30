@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Aplikasi Kamad</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
   <style>
   :root {
     --bg: #f3f7f6;
@@ -665,6 +667,9 @@ nav button {
     });
 
     render();
+    if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
   </script>
 </body>
 </html>
