@@ -345,9 +345,9 @@ const [loadingSheet, setLoadingSheet] = useState(false);
           if (!nama) continue;
           await db.staffGtk.add({
             id: buatId(),
-            nipNuptk: s(x.NIP || x.NUPTK || x['NIP / NUPTK'] || x.nipNuptk),
-            namaLengkap: nama,
-            jabatan: s(x.Jabatan || x.jabatan, 'Guru'),
+           nipNuptk: s(x['NIP/NUPTK'] || x.NIP || x.NUPTK || x['NIP / NUPTK'] || x.nipNuptk),
+namaLengkap: nama,
+jabatan: s(x['Jabatan/Mapel'] || x.Jabatan || x.jabatan, 'Guru'),
             statusKepegawaian: (x.Status || x.statusKepegawaian || 'PNS') as StaffGTK['statusKepegawaian'],
             mapelAmpu: s(x.Mapel || x['Mapel Ampu'] || x.mapelAmpu),
             version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
