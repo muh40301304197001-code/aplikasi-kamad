@@ -484,7 +484,8 @@ const [loadingSheet, setLoadingSheet] = useState(false);
         `• Sarpras: ${(d.sarpras || []).length}`
       );
     } catch (err) {
-      alert('Gagal terhubung ke Google Sheets. Pastikan URL Web App benar dan akses diatur ke Anyone.');
+      const pesan = err instanceof Error ? err.message : String(err);
+      alert('Gagal terhubung ke Google Sheets: ' + pesan);
     } finally {
       setLoadingSheet(false);
     }
@@ -1015,7 +1016,6 @@ const [loadingSheet, setLoadingSheet] = useState(false);
               </div>
               </div>
             </div>
-          </div>
         )}
       </main>
     </div>
