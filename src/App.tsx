@@ -332,38 +332,164 @@ const [loadingSheet, setLoadingSheet] = useState(false);
         return;
       }
 
-      const daftarSiswa = Array.isArray(json.data.siswa) ? json.data.siswa : [];
-      if (daftarSiswa.length === 0) {
-        alert('Data siswa di Google Sheets masih kosong.');
-        return;
+      const d = json.data;
+      const now = new Date().toISOString();
+      const s = (v: unknown, fallback = '-') => String(v ?? fallback).trim() || fallback;
+      const n = (v: unknown) => Number(String(v ?? 0).replace(/[^0-9.-]/g, '')) || 0;
+
+      // 1. GTK (guru&staf)
+      if (Array.isArray(d.guru) && d.guru.length > 0) {
+        await db.staffGtk.clear();
+        for (const x of d.guru) {
+          const nama = s(x.Nama || x['Nama Lengkap'] || x.nama, '');
+          if (!nama) continue;
+          await db.staffGtk.add({
+            id: buatId(),
+            nipNuptk: s(x.NIP || x.NUPTK || x['NIP / NUPTK'] || x.nipNuptk),
+            namaLengkap: nama,
+            jabatan: s(x.Jabatan || x.jabatan, 'Guru'),
+            statusKepegawaian: (x.Status || x.statusKepegawaian || 'PNS') as StaffGTK['statusKepegawaian'],
+            mapelAmpu: s(x.Mapel || x['Mapel Ampu'] || x.mapelAmpu),
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
       }
 
-      const now = new Date().toISOString();
-      // Hapus data siswa lama lokal agar tidak dobel
-      await db.siswa.clear();
+      // 2. Siswa (siswa)
+      if (Array.isArray(d.siswa) && d.siswa.length > 0) {
+        await db.siswa.clear();
+        for (const x of d.siswa) {
+          const nama = s(x.Nama || x['Nama Lengkap'] || x.nama, '');
+          if (!nama) continue;
+          await db.siswa.add({
+            id: buatId(),
+            nisn: s(x.NISN || x.nisn),
+            namaLengkap: nama,
+            kelas: s(x.Kelas || x['Tingkat - Rombel'] || x.kelas),
+            status: s(x.Status || x.status, 'Aktif'),
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
+      }
 
-      for (const item of daftarSiswa) {
-        await db.siswa.add({
-          id: buatId(),
-          nisn: String(item.NISN || item.nisn || '-'),
-          namaLengkap: String(item.Nama || item['Nama Lengkap'] || item.nama || '').trim(),
-          kelas: String(item.Kelas || item['Tingkat - Rombel'] || item.kelas || '-').trim(),
-          status: String(item.Status || item.status || 'Aktif').trim(),
-          version: 1,
-          updatedAt: now,
-          syncStatus: 'SYNCED',
-          deletedAt: null,
-        });
+      // 3. Surat Masuk (surat)
+      if (Array.isArray(d.surat) && d.surat.length > 0) {
+        await db.suratMasuk.clear();
+        for (const x of d.surat) {
+          const perihal = s(x.Perihal || x.perihal, '');
+          if (!perihal) continue;
+          await db.suratMasuk.add({
+            id: buatId(),
+            nomorSurat: s(x['Nomor Surat'] || x.Nomor || x.nomorSurat),
+            pengirim: s(x.Pengirim || x.pengirim),
+            perihal,
+            tanggalSurat: s(x.Tanggal || x.tanggalSurat, now.slice(0, 10)),
+            status: s(x.Status || x.status, 'Menunggu Disposisi') as SuratMasuk['status'],
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
+      }
+
+      // 4. Supervisi (supervisi)
+      if (Array.isArray(d.supervisi) && d.supervisi.length > 0) {
+        await db.supervisi.clear();
+        for (const x of d.supervisi) {
+          const target = s(x.Nama || x['Nama Guru'] || x.targetNama, '');
+          if (!target) continue;
+          const skor = n(x.Skor || x['Skor Akhir'] || x.skorAkhir || 85);
+          await db.supervisi.add({
+            id: buatId(),
+            jenis: String(x.Jenis || x.jenis || 'AKADEMIK').toUpperCase() === 'MANAJERIAL' ? 'MANAJERIAL' : 'AKADEMIK',
+            targetNama: target,
+            mapelAtauUnit: s(x.Mapel || x.Unit || x.mapelAtauUnit),
+            tanggal: s(x.Tanggal || x.tanggal, now.slice(0, 10)),
+            skorPerencanaan: n(x.skorPerencanaan || skor),
+            skorPelaksanaan: n(x.skorPelaksanaan || skor),
+            skorPenilaian: n(x.skorPenilaian || skor),
+            skorAkhir: skor,
+            predikat: s(x.Predikat || x.predikat, skor >= 91 ? 'Sangat Baik' : skor >= 81 ? 'Baik' : 'Cukup'),
+            catatanTemuan: s(x.Temuan || x.Catatan || x.catatanTemuan, ''),
+            rtl: s(x.RTL || x.rtl, ''),
+            ttdKamadDataUrl: s(x.ttdKamadDataUrl, ''),
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
+      }
+
+      // 5. Agenda / Rapat (agenda)
+      if (Array.isArray(d.agenda) && d.agenda.length > 0) {
+        await db.rapat.clear();
+        for (const x of d.agenda) {
+          const judul = s(x.Judul || x.Agenda || x.Kegiatan || x.judul, '');
+          if (!judul) continue;
+          await db.rapat.add({
+            id: buatId(),
+            judul,
+            tanggal: s(x.Tanggal || x.tanggal, now.slice(0, 10)),
+            peserta: s(x.Peserta || x.peserta, 'Dewan Guru & Staf TU'),
+            notulen: s(x.Notulen || x.Keterangan || x.notulen, ''),
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
+      }
+
+      // 6. Keuangan / BKU (uang)
+      if (Array.isArray(d.uang) && d.uang.length > 0) {
+        await db.keuanganBku.clear();
+        for (const x of d.uang) {
+          const uraian = s(x.Uraian || x.Keterangan || x.Nama || x.uraian, '');
+          if (!uraian) continue;
+          const jenisRaw = String(x.Jenis || x.jenis || 'MASUK').toUpperCase();
+          await db.keuanganBku.add({
+            id: buatId(),
+            rkamId: '',
+            tanggal: s(x.Tanggal || x.tanggal, now.slice(0, 10)),
+            uraian,
+            jenis: jenisRaw.includes('KELUAR') ? 'KELUAR' : 'MASUK',
+            nominal: n(x.Nominal || x.Jumlah || x.nominal),
+            statusApproval: 'DISETUJUI',
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
+      }
+
+      // 7. Sarpras (sapras)
+      if (Array.isArray(d.sarpras) && d.sarpras.length > 0) {
+        await db.sarprasAset.clear();
+        for (const x of d.sarpras) {
+          const barang = s(x['Nama Barang'] || x.Barang || x.Nama || x.namaBarang, '');
+          if (!barang) continue;
+          const kondisiRaw = s(x.Kondisi || x.kondisi, 'Baik');
+          await db.sarprasAset.add({
+            id: buatId(),
+            kodeAset: s(x['Kode Aset'] || x.Kode || x.kodeAset),
+            namaBarang: barang,
+            ruangan: s(x.Ruangan || x.Lokasi || x.ruangan),
+            jumlah: n(x.Jumlah || x.jumlah) || 1,
+            kondisi: (kondisiRaw === 'Rusak Ringan' || kondisiRaw === 'Rusak Berat' ? kondisiRaw : 'Baik') as SarprasAset['kondisi'],
+            version: 1, updatedAt: now, syncStatus: 'SYNCED', deletedAt: null,
+          });
+        }
       }
 
       await muatSemuaData();
-      alert(`Berhasil mengambil ${daftarSiswa.length} siswa dari Google Sheets.`);
+      alert(
+        `Sync berhasil!\n` +
+        `• GTK: ${(d.guru || []).length}\n` +
+        `• Siswa: ${(d.siswa || []).length}\n` +
+        `• Surat: ${(d.surat || []).length}\n` +
+        `• Supervisi: ${(d.supervisi || []).length}\n` +
+        `• Agenda: ${(d.agenda || []).length}\n` +
+        `• Keuangan: ${(d.uang || []).length}\n` +
+        `• Sarpras: ${(d.sarpras || []).length}`
+      );
     } catch (err) {
       alert('Gagal terhubung ke Google Sheets. Pastikan URL Web App benar dan akses diatur ke Anyone.');
     } finally {
       setLoadingSheet(false);
     }
   };
+ 
   const menunggu = suratList.filter((s) => s.status === 'Menunggu Disposisi').length;
   const tugasTerbuka = actionList.filter((a) => a.status === 'Terbuka').length;
   const totalPagu = rkamList.reduce((acc, x) => acc + x.paguAnggaran, 0);
