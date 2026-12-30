@@ -423,9 +423,13 @@ nav button {
       const box = $('#list');
       if (!box || !M[tab]) return;
       const needle = q.trim().toLowerCase();
-      const rows = !needle ? D[tab] : D[tab].filter(r => Object.values(r).some(v => String(v ?? '').toLowerCase().includes(needle)));
-      box.innerHTML = table(tab, rows, true);
-    }
+      let rows = !needle ? [...D[tab]] : D[tab].filter(r => Object.values(r).some(v => String(v ?? '').toLowerCase().includes(needle)));
+if (tab === 'siswa') {
+  rows.sort((a, b) =>
+    String(a.Kelas || '').localeCompare(String(b.Kelas || ''), 'id', { numeric: true, sensitivity: 'base' }) ||
+    String(a.Nama || '').localeCompare(String(b.Nama || ''), 'id', { sensitivity: 'base' })
+  );
+}
 
     function getSyncCfg() {
       try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); } catch (e) { return {}; }
