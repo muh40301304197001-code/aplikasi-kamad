@@ -311,7 +311,59 @@ export function App() {
     await db.syncOutbox.add({ entityType: 'siswa', entityId: data.id, action: 'CREATE', payload: JSON.stringify(data), createdAt: now });
     setNisn(''); setNamaSiswa(''); muatSemuaData();
   };
+const [loadingSheet, setLoadingSheet] = useState(false);
 
+  const ambilDariSheet = async () => {
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwADfn7AmYiYn-XSWq8V5X-nydrVFbgWVs9jAeBO1lEBihpOkhVqxC7SL42HdFKr5pI9w/exec';
+    const KUNCI = 'Mas123456';
+
+    if (!navigator.onLine) {
+      alert('Tidak ada koneksi internet. Pastikan HP terhubung ke internet.');
+      return;
+    }
+
+    setLoadingSheet(true);
+    try {
+      const res = await fetch(`${WEB_APP_URL}?kunci=${encodeURIComponent(KUNCI)}&aksi=ambil`);
+      const json = await res.json();
+
+      if (!json.ok || !json.data) {
+        alert(json.error || 'Gagal membaca data dari Google Sheets.');
+        return;
+      }
+
+      const daftarSiswa = Array.isArray(json.data.siswa) ? json.data.siswa : [];
+      if (daftarSiswa.length === 0) {
+        alert('Data siswa di Google Sheets masih kosong.');
+        return;
+      }
+
+      const now = new Date().toISOString();
+      // Hapus data siswa lama lokal agar tidak dobel
+      await db.siswa.clear();
+
+      for (const item of daftarSiswa) {
+        await db.siswa.add({
+          id: buatId(),
+          nisn: String(item.NISN || item.nisn || '-'),
+          namaLengkap: String(item.Nama || item['Nama Lengkap'] || item.nama || '').trim(),
+          kelas: String(item.Kelas || item['Tingkat - Rombel'] || item.kelas || '-').trim(),
+          status: String(item.Status || item.status || 'Aktif').trim(),
+          version: 1,
+          updatedAt: now,
+          syncStatus: 'SYNCED',
+          deletedAt: null,
+        });
+      }
+
+      await muatSemuaData();
+      alert(`Berhasil mengambil ${daftarSiswa.length} siswa dari Google Sheets.`);
+    } catch (err) {
+      alert('Gagal terhubung ke Google Sheets. Pastikan URL Web App benar dan akses diatur ke Anyone.');
+    } finally {
+      setLoadingSheet(false);
+    }
+  };
   const menunggu = suratList.filter((s) => s.status === 'Menunggu Disposisi').length;
   const tugasTerbuka = actionList.filter((a) => a.status === 'Terbuka').length;
   const totalPagu = rkamList.reduce((acc, x) => acc + x.paguAnggaran, 0);
@@ -817,13 +869,24 @@ export function App() {
                 <button type="submit" className="w-full bg-blue-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Siswa</button>
               </form>
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2">
-                <h4 className="font-semibold text-sm text-slate-800">Daftar Siswa ({siswaList.length})</h4>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-semibold text-sm text-slate-800">Daftar Siswa ({siswaList.length})</h4>
+                  <button
+                    type="button"
+                    onClick={ambilDariSheet}
+                    disabled={loadingSheet}
+                    className="bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white px-3 py-1.5 rounded-lg text-xs font-medium"
+                  >
+                    {loadingSheet ? 'Mengambil...' : 'Ambil dari Sheet'}
+                  </button>
+                </div>
                 {siswaList.map((sw) => (
                   <div key={sw.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg text-xs">
                     <div><p className="font-semibold text-slate-800">{sw.namaLengkap}</p><p className="text-slate-500">NISN: {sw.nisn} • Kelas: {sw.kelas}</p></div>
                     <button onClick={async () => { await db.siswa.update(sw.id, { deletedAt: new Date().toISOString() }); muatSemuaData(); }} className="text-red-500 p-1"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 ))}
+              </div>
               </div>
             </div>
           </div>
